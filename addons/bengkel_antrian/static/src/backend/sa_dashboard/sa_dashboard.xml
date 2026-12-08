@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="bengkel_antrian.TicketBadges">
+        <span t-attf-class="badge {{ ticket.queue_type === 'booking' ? 'text-bg-primary' : 'text-bg-success' }} me-1"
+              t-out="ticket.queue_type === 'booking' ? 'Booking' : 'Non-Booking'"/>
+        <span t-if="ticket.is_new_customer" class="badge text-bg-warning me-1">Customer Baru</span>
+        <span t-if="ticket.verification_state === 'unverified'" class="badge text-bg-light border me-1"
+              title="Belum dicek ke IDMS">Belum Terverifikasi</span>
+        <span t-if="ticket.customer_type === 'fleet'" class="badge text-bg-info me-1">Fleet</span>
+    </t>
+
+    <t t-name="bengkel_antrian.SaDashboard">
+        <div class="o_antrian_sa_dashboard o_action h-100 overflow-auto bg-view p-3">
+            <t t-set="d" t-value="state.data"/>
+            <div t-if="d" class="container-fluid">
+                <!-- Header -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div>
+                        <h2 class="mb-0">Dashboard Service Advisor</h2>
+                        <div class="text-muted">
+                            <t t-out="d.cabang"/> &#183; <t t-out="d.today"/>
+                            <t t-if="d.sa"> &#183; <b t-out="d.sa.name"/> (<t t-out="d.sa.meja"/>)
+                                <span t-if="d.sa.booking_only" class="badge text-bg-primary ms-1">Khusus Booking</span>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-stretch">
+                        <div class="o_antrian_stat border rounded px-3 py-1 text-center">
+                            <div class="fs-3 fw-bold text-primary" t-out="d.stats.waiting_booking"/>
+                            <div class="small text-muted">Booking menunggu</div>
+                        </div>
+                        <div class="o_antrian_stat border rounded px-3 py-1 text-center">
+                            <div class="fs-3 fw-bold text-success" t-out="d.stats.waiting_non_booking"/>
+                            <div class="small text-muted">Non-Booking menunggu</div>
+                        </div>
+                        <div class="o_antrian_stat border rounded px-3 py-1 text-center">
+                            <div class="fs-3 fw-bold" t-out="d.stats.served_today"/>
+                            <div class="small text-muted">Dilayani hari ini</div>
+                        </div>
+                        <button class="btn btn-primary btn-lg px-4" t-on-click="callNext"
+                                t-att-disabled="state.busy or !d.sa or d.called.length">
+                            <i class="fa fa-bullhorn me-2"/>Panggil Berikutnya
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="!d.sa" class="alert alert-warning">
+                    Akun Anda belum terdaftar sebagai Service Advisor. Minta Admin menambahkan Anda di
+                    Konfigurasi &gt; Service Advisor agar bisa memanggil antrian.
+                </div>
+
+                <div class="row g-3">
+                    <!-- Kolom kiri: pekerjaan saya -->
+                    <div class="col-lg-7">
+                        <div class="card mb-3 border-primary">
+                            <div class="card-header bg-primary text-white fw-bold">Sedang Dipanggil</div>
+                            <div class="card-body">
+                                <div t-if="!d.called.length" class="text-muted">
+                                    Belum ada. Klik <b>Panggil Berikutnya</b> atau pilih nomor di daftar menunggu.
+                                </div>
+                                <div t-foreach="d.called" t-as="t" t-key="t.id">
+                                    <div class="d-flex flex-wrap align-items-center gap-3">
+                                        <div class="display-5 fw-bold" t-out="t.name"/>
+                                        <div>
+                                            <div class="fs-4 fw-bold" t-out="t.license_plate"/>
+                                            <div><t t-call="bengkel_antrian.TicketBadges"><t t-set="ticket" t-value="t"/></t></div>
+                                            <div class="small text-muted">
+                                                Check in <t t-out="t.check_in_time"/> &#183; tunggu <t t-out="t.wait_minutes"/> menit
+                                                &#183; dipanggil <t t-out="t.call_count"/>x
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <button class="btn btn-success" t-on-click="() => this.startService(t)" t-att-disabled="state.busy">
+                                            <i class="fa fa-play me-1"/>Mulai Layani</button>
+                                        <button class="btn btn-outline-primary" t-on-click="() => this.recall(t)" t-att-disabled="state.busy">
+                                            <i class="fa fa-repeat me-1"/>Panggil Ulang</button>
+                                        <button class="btn btn-outline-warning" t-on-click="() => this.markAbsent(t)" t-att-disabled="state.busy">
+                                            <i class="fa fa-user-times me-1"/>Tidak Hadir</button>
+                                        <button class="btn btn-outline-secondary" t-on-click="() => this.transfer(t)">
+                                            <i class="fa fa-exchange me-1"/>Transfer</button>
+                                        <button class="btn btn-link" t-on-click="() => this.openDetail(t)">Detail</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mb-3">
+                            <div class="card-header fw-bold">On Progress (dikerjakan di bengkel)</div>
+                            <ul class="list-group list-group-flush">
+                                <li t-if="!d.in_progress.length" class="list-group-item text-muted">Tidak ada.</li>
+                                <li t-foreach="d.in_progress" t-as="t" t-key="t.id"
+                                    class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <b t-out="t.name"/> &#183; <span t-out="t.license_plate"/>
+                                        <div><t t-call="bengkel_antrian.TicketBadges"><t t-set="ticket" t-value="t"/></t></div>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-primary" t-on-click="() => this.finish(t)" t-att-disabled="state.busy">Finish</button>
+                                        <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.transfer(t)">Transfer</button>
+                                        <button class="btn btn-sm btn-link" t-on-click="() => this.openDetail(t)">Detail</button>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="card mb-3">
+                            <div class="card-header fw-bold">Finish (menunggu pembayaran / Gate Out)</div>
+                            <ul class="list-group list-group-flush">
+                                <li t-if="!d.finished.length" class="list-group-item text-muted">Tidak ada.</li>
+                                <li t-foreach="d.finished" t-as="t" t-key="t.id"
+                                    class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <b t-out="t.name"/> &#183; <span t-out="t.license_plate"/>
+                                        <span t-if="t.payment_state === 'paid'" class="badge text-bg-success ms-2">Lunas</span>
+                                        <span t-elif="t.cashier_called" class="badge text-bg-warning ms-2">Sudah dipanggil ke kasir</span>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button t-if="t.payment_state !== 'paid'" class="btn btn-sm btn-warning"
+                                                t-on-click="() => this.counterCall(t)" t-att-disabled="state.busy">
+                                            <i class="fa fa-bullhorn me-1"/>Counter Call</button>
+                                        <button class="btn btn-sm btn-link" t-on-click="() => this.openDetail(t)">Detail</button>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Kolom kanan: daftar menunggu -->
+                    <div class="col-lg-5">
+                        <div class="card mb-3">
+                            <div class="card-header fw-bold">Menunggu (Booking didahulukan)</div>
+                            <ul class="list-group list-group-flush">
+                                <li t-if="!d.waiting.length" class="list-group-item text-muted">Tidak ada antrian.</li>
+                                <li t-foreach="d.waiting" t-as="t" t-key="t.id"
+                                    class="list-group-item d-flex align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <b class="fs-5" t-out="t.name"/> &#183; <span t-out="t.license_plate"/>
+                                        <div><t t-call="bengkel_antrian.TicketBadges"><t t-set="ticket" t-value="t"/></t></div>
+                                        <div class="small text-muted">Check in <t t-out="t.check_in_time"/> &#183; <t t-out="t.wait_minutes"/> menit</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary" t-on-click="() => this.call(t)"
+                                            t-att-disabled="state.busy or !canCall(t)">Panggil</button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="card mb-3">
+                            <div class="card-header fw-bold">Tidak Hadir</div>
+                            <ul class="list-group list-group-flush">
+                                <li t-if="!d.absent.length" class="list-group-item text-muted">Tidak ada.</li>
+                                <li t-foreach="d.absent" t-as="t" t-key="t.id"
+                                    class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <b t-out="t.name"/> &#183; <span t-out="t.license_plate"/>
+                                        <div class="small text-muted">Dipanggil <t t-out="t.call_count"/>x, terakhir <t t-out="t.call_time"/></div>
+                                    </div>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" t-on-click="() => this.call(t)"
+                                                t-att-disabled="state.busy or !canCall(t)">Panggil</button>
+                                        <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.backToQueue(t)"
+                                                t-att-disabled="state.busy">Kembalikan</button>
+                                        <button class="btn btn-sm btn-outline-danger" t-on-click="() => this.cancel(t)">Batal</button>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

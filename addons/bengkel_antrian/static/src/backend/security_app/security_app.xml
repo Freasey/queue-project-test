@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="bengkel_antrian.SecurityApp">
+        <div class="o_antrian_security o_action h-100 overflow-auto bg-view">
+            <ul class="nav nav-pills nav-fill p-2 border-bottom sticky-top bg-view">
+                <li class="nav-item">
+                    <a href="#" t-attf-class="nav-link {{ state.tab === 'checkin' ? 'active' : '' }}"
+                       t-on-click.prevent="() => this.setTab('checkin')"><i class="fa fa-sign-in me-1"/>Check In</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" t-attf-class="nav-link {{ state.tab === 'list' ? 'active' : '' }}"
+                       t-on-click.prevent="() => this.setTab('list')"><i class="fa fa-list me-1"/>Hari Ini</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" t-attf-class="nav-link {{ state.tab === 'checkout' ? 'active' : '' }}"
+                       t-on-click.prevent="() => this.setTab('checkout')"><i class="fa fa-sign-out me-1"/>Check Out</a>
+                </li>
+            </ul>
+
+            <div class="container py-3" style="max-width: 560px;">
+                <!-- CHECK IN -->
+                <t t-if="state.tab === 'checkin'">
+                    <h3>Check In Kendaraan</h3>
+                    <form t-on-submit="checkIn">
+                        <label class="form-label" for="plate">Nomor Polisi</label>
+                        <input id="plate" type="text" class="form-control form-control-lg text-uppercase fw-bold"
+                               placeholder="B 1234 XYZ" autocomplete="off" t-model="state.plate" autofocus="autofocus"/>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="is_booking" t-model="state.isBooking"/>
+                            <label class="form-check-label" for="is_booking">Customer Booking</label>
+                            <div class="form-text">Ditandai manual selama integrasi IDMS Reservation belum aktif.</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mt-3"
+                                t-att-disabled="state.busy or !state.plate.trim()">
+                            <i class="fa fa-ticket me-2"/>Buat Nomor Antrian
+                        </button>
+                    </form>
+
+                    <t t-set="r" t-value="state.checkinResult"/>
+                    <div t-if="r and r.ok" class="card text-center mt-4 border-success">
+                        <div class="card-body">
+                            <div class="text-muted">Nomor Antrian</div>
+                            <div class="display-3 fw-bold" t-out="r.ticket.name"/>
+                            <div class="fs-4" t-out="r.ticket.license_plate"/>
+                            <div class="mt-2">
+                                <span t-attf-class="badge {{ r.ticket.queue_type === 'booking' ? 'text-bg-primary' : 'text-bg-success' }}"
+                                      t-out="r.ticket.queue_type === 'booking' ? 'Booking' : 'Non-Booking'"/>
+                                <span t-if="r.ticket.verification_state === 'unverified'" class="badge text-bg-light border ms-1">Belum Terverifikasi</span>
+                            </div>
+                            <div class="small text-muted mt-2">Check in <t t-out="r.ticket.check_in_time"/>. Infokan nomor ini ke customer.</div>
+                        </div>
+                    </div>
+                    <div t-if="r and !r.ok" class="alert alert-danger mt-4" t-out="r.message"/>
+                </t>
+
+                <!-- DAFTAR HARI INI -->
+                <t t-if="state.tab === 'list'">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="mb-0">Check In Hari Ini</h3>
+                        <span class="badge text-bg-secondary" t-out="state.list.length"/>
+                    </div>
+                    <input type="search" class="form-control mb-3" placeholder="Cari nopol / nomor antrian"
+                           t-model="state.filter"/>
+                    <div t-if="!filteredList.length" class="text-muted">Belum ada data.</div>
+                    <div class="list-group">
+                        <div t-foreach="filteredList" t-as="t" t-key="t.id" class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <b class="fs-5" t-out="t.name"/> &#183; <span class="fw-bold" t-out="t.license_plate"/>
+                                    <div class="small text-muted">
+                                        <t t-out="t.check_in_time"/>
+                                        <t t-if="t.sa_name"> &#183; <t t-out="t.sa_name"/> (<t t-out="t.meja"/>)</t>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span t-attf-class="badge {{ stateBadge(t) }}" t-out="t.state_label"/>
+                                    <div t-if="t.state === 'waiting' and state.editingId !== t.id">
+                                        <a href="#" class="small" t-on-click.prevent="() => this.startEdit(t)">Ubah nopol</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div t-if="state.editingId === t.id" class="mt-2">
+                                <div class="input-group">
+                                    <input type="text" class="form-control text-uppercase" t-model="state.editPlate"/>
+                                    <button class="btn btn-primary" t-on-click="() => this.saveEdit(t)">Simpan</button>
+                                    <button class="btn btn-outline-secondary" t-on-click="cancelEdit">Batal</button>
+                                </div>
+                                <div t-if="state.editError" class="text-danger small mt-1" t-out="state.editError"/>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- CHECK OUT -->
+                <t t-if="state.tab === 'checkout'">
+                    <h3>Check Out / Gate Out</h3>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">Scan QR Gate Pass (Retail)</h5>
+                            <button t-if="scannerSupported" class="btn btn-primary btn-lg w-100" t-on-click="scanQr"
+                                    t-att-disabled="state.busy">
+                                <i class="fa fa-qrcode me-2"/>Scan dengan Kamera
+                            </button>
+                            <div t-else="" class="small text-muted">Kamera tidak didukung di perangkat/browser ini.
+                                Gunakan scanner atau ketik kode di bawah.</div>
+                            <form class="input-group mt-2" t-on-submit="checkoutByCode">
+                                <input type="text" class="form-control" placeholder="Kode QR (dari scanner)"
+                                       t-model="state.qrCode"/>
+                                <button class="btn btn-outline-primary" type="submit">Proses</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">Input Nomor Polisi (Fleet)</h5>
+                            <form t-on-submit="checkoutByPlate">
+                                <input type="text" class="form-control form-control-lg text-uppercase fw-bold"
+                                       placeholder="B 1234 XYZ" t-model="state.checkoutPlate"/>
+                                <button type="submit" class="btn btn-outline-primary btn-lg w-100 mt-2"
+                                        t-att-disabled="state.busy or !state.checkoutPlate.trim()">Cek &amp; Gate Out</button>
+                            </form>
+                        </div>
+                    </div>
+                    <t t-set="c" t-value="state.checkoutResult"/>
+                    <div t-if="c" t-attf-class="alert {{ c.ok ? 'alert-success' : 'alert-danger' }} fs-5">
+                        <i t-attf-class="fa {{ c.ok ? 'fa-check-circle' : 'fa-times-circle' }} me-2"/>
+                        <t t-out="c.message"/>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

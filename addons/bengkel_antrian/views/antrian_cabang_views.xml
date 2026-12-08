@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="antrian_cabang_view_list" model="ir.ui.view">
+        <field name="name">antrian.cabang.list</field>
+        <field name="model">antrian.cabang</field>
+        <field name="arch" type="xml">
+            <list string="Cabang">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="closing_time" widget="float_time"/>
+                <field name="booking_tolerance_days"/>
+                <field name="max_recall"/>
+                <field name="service_advisor_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="antrian_cabang_view_form" model="ir.ui.view">
+        <field name="name">antrian.cabang.form</field>
+        <field name="model">antrian.cabang</field>
+        <field name="arch" type="xml">
+            <form string="Cabang">
+                <header>
+                    <button name="action_open_monitor" type="object" string="Buka Monitor TV" class="btn-primary"/>
+                    <button name="action_regenerate_monitor_token" type="object" string="Ganti Token Monitor"
+                            confirm="Monitor TV yang sedang terbuka harus dibuka ulang dengan URL baru. Lanjutkan?"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Nama cabang"/></h1>
+                    </div>
+                    <group>
+                        <group string="Operasional">
+                            <field name="tz"/>
+                            <field name="closing_time" widget="float_time"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Aturan Antrian">
+                            <field name="booking_tolerance_days"/>
+                            <field name="max_recall"/>
+                        </group>
+                    </group>
+                    <group string="Monitor TV">
+                        <field name="monitor_url" widget="CopyClipboardChar"/>
+                        <div colspan="2" class="text-muted">
+                            Buka URL ini di browser TV (mode layar penuh, F11). Tidak perlu login.
+                            Klik layar sekali untuk mengaktifkan suara. Dua monitor boleh memakai URL yang sama.
+                        </div>
+                    </group>
+                    <notebook>
+                        <page string="Service Advisor" name="sa">
+                            <field name="service_advisor_ids" context="{'default_cabang_id': id}">
+                                <list editable="bottom">
+                                    <field name="user_id"/>
+                                    <field name="meja"/>
+                                    <field name="booking_only"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_antrian_cabang" model="ir.actions.act_window">
+        <field name="name">Cabang</field>
+        <field name="res_model">antrian.cabang</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

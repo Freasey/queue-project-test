@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="monitor_page" name="Monitor TV Antrian">&lt;!DOCTYPE html&gt;
+<html lang="id">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title>Monitor Antrian - <t t-out="cabang.name"/></title>
+        <link rel="stylesheet" href="/bengkel_antrian/static/src/monitor/monitor.css"/>
+    </head>
+    <body>
+        <div id="app" t-att-data-token="token">
+            <header class="topbar">
+                <div class="brand">
+                    <div class="brand-title">Antrian Service</div>
+                    <div class="brand-sub" t-out="cabang.name"/>
+                </div>
+                <div class="clock">
+                    <div id="clock-time">--:--</div>
+                    <div id="clock-date"/>
+                </div>
+            </header>
+
+            <section class="hero" id="hero">
+                <div class="hero-label" id="hero-label">Nomor Dipanggil</div>
+                <div class="hero-number" id="hero-number">-</div>
+                <div class="hero-dest" id="hero-dest"/>
+            </section>
+
+            <main class="panels">
+                <section class="panel panel-booking">
+                    <h2>Booking</h2>
+                    <div class="panel-sub">Sedang dipanggil</div>
+                    <div class="called" id="booking-called"/>
+                    <div class="panel-sub">Menunggu <span class="count" id="booking-count">0</span></div>
+                    <div class="waiting" id="booking-waiting"/>
+                </section>
+                <section class="panel panel-nonbooking">
+                    <h2>Non-Booking</h2>
+                    <div class="panel-sub">Sedang dipanggil</div>
+                    <div class="called" id="nonbooking-called"/>
+                    <div class="panel-sub">Menunggu <span class="count" id="nonbooking-count">0</span></div>
+                    <div class="waiting" id="nonbooking-waiting"/>
+                </section>
+                <section class="panel panel-cashier">
+                    <h2>Ke Kasir</h2>
+                    <div class="panel-sub">Silakan menuju kasir</div>
+                    <div class="waiting cashier" id="cashier"/>
+                </section>
+            </main>
+
+            <footer class="footer">
+                <span id="status" class="status">Menghubungkan...</span>
+                <span>Customer Booking didahulukan. Mohon perhatikan panggilan suara.</span>
+            </footer>
+
+            <div class="overlay" id="sound-overlay">
+                <div class="overlay-box">
+                    <div class="overlay-title">Klik / tekan OK untuk mengaktifkan suara</div>
+                    <div class="overlay-sub">Browser mewajibkan satu kali interaksi sebelum memutar suara.</div>
+                </div>
+            </div>
+        </div>
+        <script src="/bengkel_antrian/static/src/monitor/monitor.js"/>
+    </body>
+</html>
+    </template>
+
+    <template id="gate_pass_page" name="Gate Pass Antrian">&lt;!DOCTYPE html&gt;
+<html lang="id">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title>Gate Pass <t t-out="ticket.name"/></title>
+        <style>
+            body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f3f4f6; color: #111827; }
+            .card { max-width: 360px; margin: 24px auto; background: #fff; border-radius: 12px; padding: 24px;
+                    text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+            h1 { font-size: 20px; margin: 0 0 4px; }
+            .plate { font-size: 28px; font-weight: bold; letter-spacing: 2px; margin: 12px 0 4px; }
+            .num { color: #4b5563; }
+            img { width: 240px; height: 240px; margin: 16px auto; display: block; }
+            .ok { color: #047857; font-weight: bold; }
+            .used { color: #b91c1c; font-weight: bold; }
+            .meta { font-size: 13px; color: #6b7280; }
+            button { margin-top: 12px; padding: 8px 20px; font-size: 15px; }
+            @media print { body { background: #fff; } .card { box-shadow: none; } button { display: none; } }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h1>GATE PASS</h1>
+            <div class="meta" t-out="ticket.cabang_id.name"/>
+            <div class="plate" t-out="ticket.license_plate"/>
+            <div class="num">Antrian <t t-out="ticket.name"/> &#183; <t t-out="ticket.date.strftime('%d-%m-%Y')"/></div>
+            <t t-if="ticket.state == 'gate_out'">
+                <p class="used">Sudah keluar pukul <t t-out="gate_out_time"/></p>
+            </t>
+            <t t-else="">
+                <img t-att-src="qr_url" alt="QR Gate Pass"/>
+                <p class="ok">LUNAS<t t-if="paid_time"> &#183; <t t-out="paid_time"/></t></p>
+                <p class="meta">Tunjukkan QR ini ke Security di pintu keluar.</p>
+            </t>
+            <button onclick="window.print()">Cetak</button>
+        </div>
+    </body>
+</html>
+    </template>
+</odoo>

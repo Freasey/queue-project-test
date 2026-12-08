@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_antrian_root" name="Antrian Bengkel" sequence="1"
+              web_icon="bengkel_antrian,static/description/icon.png"
+              groups="group_antrian_security,group_antrian_sa,group_antrian_cashier"/>
+
+    <menuitem id="menu_antrian_sa_dashboard" parent="menu_antrian_root" sequence="10"
+              action="action_antrian_sa_dashboard" groups="group_antrian_sa"/>
+    <menuitem id="menu_antrian_security_app" parent="menu_antrian_root" sequence="20"
+              action="action_antrian_security_app" groups="group_antrian_security"/>
+    <menuitem id="menu_antrian_queue" parent="menu_antrian_root" sequence="30"
+              action="action_antrian_queue"/>
+    <menuitem id="menu_antrian_cashier" parent="menu_antrian_root" sequence="40"
+              action="action_antrian_cashier" groups="group_antrian_cashier"/>
+
+    <menuitem id="menu_antrian_report" name="Laporan" parent="menu_antrian_root" sequence="80"
+              groups="group_antrian_admin"/>
+    <menuitem id="menu_antrian_report_queue" parent="menu_antrian_report" sequence="10"
+              action="action_antrian_report"/>
+    <menuitem id="menu_antrian_report_call_log" parent="menu_antrian_report" sequence="20"
+              action="action_antrian_call_log"/>
+
+    <menuitem id="menu_antrian_config" name="Konfigurasi" parent="menu_antrian_root" sequence="90"
+              groups="group_antrian_admin"/>
+    <menuitem id="menu_antrian_config_cabang" parent="menu_antrian_config" sequence="10"
+              action="action_antrian_cabang"/>
+    <menuitem id="menu_antrian_config_sa" parent="menu_antrian_config" sequence="20"
+              action="action_antrian_service_advisor"/>
+</odoo>

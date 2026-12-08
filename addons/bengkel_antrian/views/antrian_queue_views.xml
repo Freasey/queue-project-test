@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="antrian_queue_view_list" model="ir.ui.view">
+        <field name="name">antrian.queue.list</field>
+        <field name="model">antrian.queue</field>
+        <field name="arch" type="xml">
+            <list string="Antrian" decoration-muted="state in ('cancelled', 'no_show', 'gate_out')"
+                  decoration-info="state == 'called'" decoration-warning="state == 'absent'"
+                  decoration-success="state == 'finished'">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="queue_type" widget="badge" decoration-primary="queue_type == 'booking'"/>
+                <field name="license_plate"/>
+                <field name="customer_name" optional="show"/>
+                <field name="customer_type" optional="hide"/>
+                <field name="sa_id"/>
+                <field name="check_in_time" optional="show"/>
+                <field name="waiting_minutes" optional="show" digits="[10,0]"
+                       invisible="not first_call_time"/>
+                <field name="service_minutes" optional="hide" digits="[10,0]"/>
+                <field name="first_call_time" column_invisible="1"/>
+                <field name="payment_state" widget="badge" optional="show"
+                       decoration-success="payment_state == 'paid'"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'called'" decoration-warning="state == 'absent'"
+                       decoration-success="state in ('finished', 'gate_out')"
+                       decoration-danger="state in ('no_show', 'cancelled')"/>
+                <field name="cabang_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="antrian_queue_view_form" model="ir.ui.view">
+        <field name="name">antrian.queue.form</field>
+        <field name="model">antrian.queue</field>
+        <field name="arch" type="xml">
+            <form string="Antrian" create="0">
+                <header>
+                    <button name="action_call" type="object" string="Panggil" class="btn-primary"
+                            invisible="state not in ('waiting', 'absent')" groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_recall" type="object" string="Panggil Ulang"
+                            invisible="state != 'called'" groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_start_service" type="object" string="Mulai Layani" class="btn-primary"
+                            invisible="state != 'called'" groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_mark_absent" type="object" string="Tidak Hadir"
+                            invisible="state != 'called'" groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_finish" type="object" string="Finish" class="btn-primary"
+                            invisible="state != 'in_progress'" groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_counter_call" type="object" string="Counter Call (Kasir)"
+                            invisible="state != 'finished' or payment_state == 'paid'"
+                            groups="bengkel_antrian.group_antrian_sa,bengkel_antrian.group_antrian_cashier"/>
+                    <button name="action_mark_paid" type="object" string="Tandai Lunas" class="btn-success"
+                            invisible="state != 'finished' or payment_state == 'paid'"
+                            groups="bengkel_antrian.group_antrian_cashier"
+                            confirm="Tandai antrian ini sudah lunas dan terbitkan gate pass?"/>
+                    <button name="action_print_gate_pass" type="object" string="Cetak Gate Pass"
+                            invisible="payment_state != 'paid' or state != 'finished'"
+                            groups="bengkel_antrian.group_antrian_cashier"/>
+                    <button name="action_open_transfer_wizard" type="object" string="Transfer"
+                            invisible="state not in ('called', 'in_progress', 'finished')"
+                            groups="bengkel_antrian.group_antrian_sa"/>
+                    <button name="action_back_to_queue" type="object" string="Kembalikan ke Antrian"
+                            invisible="state != 'absent'"
+                            groups="bengkel_antrian.group_antrian_sa,bengkel_antrian.group_antrian_security"/>
+                    <button name="action_open_cancel_wizard" type="object" string="Batalkan"
+                            invisible="state not in ('waiting', 'absent')"
+                            groups="bengkel_antrian.group_antrian_sa,bengkel_antrian.group_antrian_security"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="waiting,called,in_progress,finished,gate_out"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Booking" bg_color="text-bg-primary"
+                            invisible="queue_type != 'booking'"/>
+                    <widget name="web_ribbon" title="Customer Baru" bg_color="text-bg-warning"
+                            invisible="not is_new_customer or queue_type == 'booking'"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <h3><field name="license_plate" readonly="state != 'waiting'"/></h3>
+                    </div>
+                    <group>
+                        <group string="Antrian">
+                            <field name="queue_type"/>
+                            <field name="date"/>
+                            <field name="cabang_id"/>
+                            <field name="sa_id"/>
+                            <field name="meja"/>
+                            <field name="call_count"/>
+                            <field name="verification_state"/>
+                            <field name="cancel_reason" invisible="state != 'cancelled'"/>
+                        </group>
+                        <group string="Customer &amp; Kendaraan">
+                            <field name="is_new_customer"/>
+                            <field name="booking_reference"/>
+                            <field name="customer_name"/>
+                            <field name="customer_phone" widget="phone"/>
+                            <field name="vehicle_model"/>
+                            <field name="customer_type"/>
+                            <field name="payment_state"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Waktu" name="times">
+                            <group>
+                                <group>
+                                    <field name="check_in_time"/>
+                                    <field name="first_call_time"/>
+                                    <field name="call_time"/>
+                                    <field name="service_start_time"/>
+                                </group>
+                                <group>
+                                    <field name="finish_time"/>
+                                    <field name="cashier_call_time"/>
+                                    <field name="paid_time"/>
+                                    <field name="gate_out_time"/>
+                                    <field name="waiting_minutes" digits="[10,0]"/>
+                                    <field name="service_minutes" digits="[10,0]"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Panggilan Suara" name="calls">
+                            <field name="call_log_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Waktu"/>
+                                    <field name="kind"/>
+                                    <field name="destination"/>
+                                    <field name="message"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Catatan" name="notes">
+                            <field name="notes" placeholder="Catatan penerimaan kendaraan..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="antrian_queue_view_search" model="ir.ui.view">
+        <field name="name">antrian.queue.search</field>
+        <field name="model">antrian.queue</field>
+        <field name="arch" type="xml">
+            <search string="Cari Antrian">
+                <field name="license_plate"/>
+                <field name="name"/>
+                <field name="customer_name"/>
+                <field name="sa_id"/>
+                <filter name="today" string="Hari Ini" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="this_month" string="Bulan Ini"
+                        domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                <separator/>
+                <filter name="booking" string="Booking" domain="[('queue_type', '=', 'booking')]"/>
+                <filter name="non_booking" string="Non-Booking" domain="[('queue_type', '=', 'non_booking')]"/>
+                <separator/>
+                <filter name="waiting" string="Menunggu" domain="[('state', '=', 'waiting')]"/>
+                <filter name="active_work" string="Sedang Diproses"
+                        domain="[('state', 'in', ('called', 'in_progress'))]"/>
+                <filter name="to_pay" string="Siap Bayar" domain="[('state', '=', 'finished'), ('payment_state', '=', 'unpaid')]"/>
+                <filter name="new_customer" string="Customer Baru" domain="[('is_new_customer', '=', True)]"/>
+                <separator/>
+                <filter name="my" string="Antrian Saya" domain="[('sa_id.user_id', '=', uid)]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_sa" string="Service Advisor" context="{'group_by': 'sa_id'}"/>
+                    <filter name="group_type" string="Tipe" context="{'group_by': 'queue_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_date" string="Tanggal" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="antrian_queue_view_pivot" model="ir.ui.view">
+        <field name="name">antrian.queue.pivot</field>
+        <field name="model">antrian.queue</field>
+        <field name="arch" type="xml">
+            <pivot string="Laporan Antrian" sample="1">
+                <field name="sa_id" type="row"/>
+                <field name="queue_type" type="col"/>
+                <field name="waiting_minutes" type="measure" string="Rata-rata Tunggu (menit)"/>
+                <field name="service_minutes" type="measure" string="Rata-rata Layanan (menit)"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="antrian_queue_view_graph" model="ir.ui.view">
+        <field name="name">antrian.queue.graph</field>
+        <field name="model">antrian.queue</field>
+        <field name="arch" type="xml">
+            <graph string="Laporan Antrian" type="bar" sample="1">
+                <field name="sa_id"/>
+                <field name="waiting_minutes" type="measure" string="Rata-rata Tunggu (menit)"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_antrian_queue" model="ir.actions.act_window">
+        <field name="name">Antrian</field>
+        <field name="res_model">antrian.queue</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_today': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada antrian hari ini</p>
+            <p>Antrian dibuat oleh Security dari menu Check In.</p>
+        </field>
+    </record>
+
+    <record id="action_antrian_cashier" model="ir.actions.act_window">
+        <field name="name">Kasir</field>
+        <field name="res_model">antrian.queue</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_pay': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tidak ada kendaraan yang menunggu pembayaran</p>
+            <p>Antrian muncul di sini setelah SA klik Finish.</p>
+        </field>
+    </record>
+
+    <record id="action_antrian_report" model="ir.actions.act_window">
+        <field name="name">Laporan Waktu Tunggu &amp; Layanan</field>
+        <field name="res_model">antrian.queue</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_this_month': 1}</field>
+        <field name="domain">[('state', 'not in', ('cancelled',))]</field>
+    </record>
+
+    <record id="action_antrian_sa_dashboard" model="ir.actions.client">
+        <field name="name">Dashboard SA</field>
+        <field name="tag">bengkel_antrian.sa_dashboard</field>
+    </record>
+
+    <record id="action_antrian_security_app" model="ir.actions.client">
+        <field name="name">Security</field>
+        <field name="tag">bengkel_antrian.security_app</field>
+    </record>
+</odoo>

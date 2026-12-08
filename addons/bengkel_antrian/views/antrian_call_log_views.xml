@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="antrian_call_log_view_list" model="ir.ui.view">
+        <field name="name">antrian.call.log.list</field>
+        <field name="model">antrian.call.log</field>
+        <field name="arch" type="xml">
+            <list string="Log Panggilan" create="0" edit="0">
+                <field name="create_date" string="Waktu"/>
+                <field name="queue_id"/>
+                <field name="kind"/>
+                <field name="destination"/>
+                <field name="message"/>
+                <field name="user_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_antrian_call_log" model="ir.actions.act_window">
+        <field name="name">Log Panggilan</field>
+        <field name="res_model">antrian.call.log</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- User contoh untuk uji coba. Password = login. -->
+    <record id="user_sa_1" model="res.users">
+        <field name="name">Budi (SA)</field>
+        <field name="login">sa1</field>
+        <field name="password">sa1</field>
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_user'), ref('group_antrian_sa')])]"/>
+    </record>
+    <record id="user_sa_2" model="res.users">
+        <field name="name">Sari (SA)</field>
+        <field name="login">sa2</field>
+        <field name="password">sa2</field>
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_user'), ref('group_antrian_sa')])]"/>
+    </record>
+    <record id="user_sa_booking" model="res.users">
+        <field name="name">Andi (SA Khusus Booking)</field>
+        <field name="login">sa3</field>
+        <field name="password">sa3</field>
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_user'), ref('group_antrian_sa')])]"/>
+    </record>
+    <record id="user_security" model="res.users">
+        <field name="name">Joko (Security)</field>
+        <field name="login">security</field>
+        <field name="password">security</field>
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_user'), ref('group_antrian_security')])]"/>
+    </record>
+    <record id="user_cashier" model="res.users">
+        <field name="name">Rina (Kasir)</field>
+        <field name="login">kasir</field>
+        <field name="password">kasir</field>
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_user'), ref('group_antrian_cashier')])]"/>
+    </record>
+
+    <record id="sa_1" model="antrian.service.advisor">
+        <field name="user_id" ref="user_sa_1"/>
+        <field name="cabang_id" ref="cabang_utama"/>
+        <field name="meja">Meja 1</field>
+    </record>
+    <record id="sa_2" model="antrian.service.advisor">
+        <field name="user_id" ref="user_sa_2"/>
+        <field name="cabang_id" ref="cabang_utama"/>
+        <field name="meja">Meja 2</field>
+    </record>
+    <record id="sa_3" model="antrian.service.advisor">
+        <field name="user_id" ref="user_sa_booking"/>
+        <field name="cabang_id" ref="cabang_utama"/>
+        <field name="meja">Meja 3</field>
+        <field name="booking_only" eval="True"/>
+    </record>
+</odoo>

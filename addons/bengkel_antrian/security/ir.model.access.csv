@@ -1,0 +1,16 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cabang_user,cabang user,model_antrian_cabang,base.group_user,1,0,0,0
+access_cabang_admin,cabang admin,model_antrian_cabang,group_antrian_admin,1,1,1,1
+access_sa_user,sa user,model_antrian_service_advisor,base.group_user,1,0,0,0
+access_sa_admin,sa admin,model_antrian_service_advisor,group_antrian_admin,1,1,1,1
+access_queue_security,queue security,model_antrian_queue,group_antrian_security,1,1,1,0
+access_queue_sa,queue sa,model_antrian_queue,group_antrian_sa,1,1,1,0
+access_queue_cashier,queue cashier,model_antrian_queue,group_antrian_cashier,1,1,0,0
+access_queue_admin,queue admin,model_antrian_queue,group_antrian_admin,1,1,1,1
+access_call_log_security,call log security,model_antrian_call_log,group_antrian_security,1,0,0,0
+access_call_log_sa,call log sa,model_antrian_call_log,group_antrian_sa,1,0,0,0
+access_call_log_cashier,call log cashier,model_antrian_call_log,group_antrian_cashier,1,0,0,0
+access_call_log_admin,call log admin,model_antrian_call_log,group_antrian_admin,1,1,1,1
+access_transfer_wizard_sa,transfer wizard sa,model_antrian_transfer_wizard,group_antrian_sa,1,1,1,1
+access_cancel_wizard_sa,cancel wizard sa,model_antrian_cancel_wizard,group_antrian_sa,1,1,1,1
+access_cancel_wizard_security,cancel wizard security,model_antrian_cancel_wizard,group_antrian_security,1,1,1,1
