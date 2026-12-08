@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- User contoh untuk uji coba. Password = login. -->
     <record id="user_sa_1" model="res.users">
         <field name="name">Budi (SA)</field>
         <field name="login">sa1</field>

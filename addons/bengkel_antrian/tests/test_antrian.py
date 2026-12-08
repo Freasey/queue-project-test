@@ -14,7 +14,8 @@ class TestAntrian(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
-        cls.cabang = cls.env["antrian.cabang"].create({"name": "Cabang Test", "sequence": 0, "max_recall": 2})
+        cls.cabang = cls.env["antrian.cabang"].create(
+            {"name": "Cabang Test", "sequence": 0, "max_recall": 2, "idms_mode": "off"})
 
         def user(login, *groups):
             return cls.env["res.users"].create({
@@ -42,14 +43,12 @@ class TestAntrian(TransactionCase):
     def as_sa(self, user):
         return self.Queue.with_user(user)
 
-    # ------------------------------------------------------------ util
     def test_plate_helpers(self):
         self.assertEqual(normalize_plate("  b 1234   xyz "), "B 1234 XYZ")
         self.assertEqual(spoken_plate("B 1234 XYZ"), "B, 1 2 3 4, X Y Z")
         with self.assertRaises(ValidationError):
             self.check_in("B-1234/XYZ")
 
-    # ------------------------------------------------------------ check in
     def test_numbering_separate_counters(self):
         n1 = self.check_in("B 1 AA")
         b1 = self.check_in("B 2 AA", booking=True)
@@ -63,7 +62,6 @@ class TestAntrian(TransactionCase):
         t = self.check_in("b 1234 xyz")
         with self.assertRaisesRegex(UserError, t.name):
             self.check_in("B1234XYZ")
-        # Setelah dibatalkan, boleh check in lagi.
         t.with_user(self.security).action_cancel_direct("Salah input")
         self.assertEqual(self.check_in("B 1234 XYZ").name, "N-002")
 
@@ -82,7 +80,6 @@ class TestAntrian(TransactionCase):
         with self.assertRaises(UserError):
             t.with_user(self.security).write({"license_plate": "B 22 AA"})
 
-    # ------------------------------------------------------------ panggil
     def test_call_next_booking_first_and_assign(self):
         n1 = self.check_in("B 30 AA")
         b1 = self.check_in("B 31 AA", booking=True)
@@ -93,7 +90,6 @@ class TestAntrian(TransactionCase):
         log = b1.call_log_ids
         self.assertEqual(len(log), 1)
         self.assertIn("Nomor antrian B 1, kendaraan B, 3 1, A A, silakan menuju Meja 1", log.message)
-        # SA lain mendapat nomor berikutnya.
         self.assertEqual(self.as_sa(self.u_sa2).action_call_next()["id"], n1.id)
 
     def test_sa_must_finish_current_call(self):
@@ -121,10 +117,9 @@ class TestAntrian(TransactionCase):
         t.with_user(self.u_sa1).action_call()
         t.with_user(self.u_sa1).action_recall()
         self.assertEqual(t.state, "called")
-        t.with_user(self.u_sa1).action_recall()  # max_recall = 2
+        t.with_user(self.u_sa1).action_recall()
         self.assertEqual(t.state, "absent")
         self.assertEqual(t.call_count, 3)
-        # Masih bisa dipanggil lagi sebelum jam tutup.
         t.with_user(self.u_sa2).action_call()
         self.assertEqual(t.sa_id, self.sa2)
         t.with_user(self.u_sa2).action_mark_absent()
@@ -149,7 +144,6 @@ class TestAntrian(TransactionCase):
         t.with_user(self.u_sa2).action_start_service()
         self.assertEqual(t.state, "in_progress")
 
-    # ------------------------------------------------------------ alur penuh
     def test_full_flow_retail_and_gate_pass(self):
         t = self.check_in("B 100 AA", booking=True)
         sa = self.as_sa(self.u_sa1)
@@ -162,10 +156,8 @@ class TestAntrian(TransactionCase):
         self.assertEqual(t.call_log_ids[0].kind, "cashier")
         self.assertIn("kasir untuk pembayaran", t.call_log_ids[0].message)
 
-        # Retail belum lunas: ditolak.
         res = self.Queue.with_user(self.security).action_gate_out_by_plate("B 100 AA", self.cabang.id)
         self.assertFalse(res["ok"])
-        # SA tidak boleh menandai lunas.
         with self.assertRaises(AccessError):
             t.with_user(self.u_sa1).action_mark_paid()
         t.with_user(self.cashier).action_mark_paid()
@@ -174,7 +166,6 @@ class TestAntrian(TransactionCase):
             f"https://contoh/antrian/gatepass/{t.gate_pass_token}")
         self.assertTrue(res["ok"], res["message"])
         self.assertEqual(t.state, "gate_out")
-        # QR tidak bisa dipakai dua kali.
         res = self.Queue.with_user(self.security).action_gate_out_by_token(t.gate_pass_token)
         self.assertFalse(res["ok"])
 
@@ -183,7 +174,7 @@ class TestAntrian(TransactionCase):
         t.with_user(self.u_sa1).action_call()
         t.with_user(self.u_sa1).write({"customer_type": "fleet"})
         res = self.Queue.with_user(self.security).action_gate_out_by_plate("B 110 AA", self.cabang.id)
-        self.assertFalse(res["ok"])  # belum selesai dikerjakan
+        self.assertFalse(res["ok"])
         t.with_user(self.u_sa1).action_start_service()
         t.with_user(self.u_sa1).action_finish()
         res = self.Queue.with_user(self.security).action_gate_out_by_plate("B 110 AA", self.cabang.id)
@@ -194,7 +185,6 @@ class TestAntrian(TransactionCase):
         with self.assertRaises(AccessError):
             self.Queue.with_user(self.security).action_call_next()
 
-    # ------------------------------------------------------------ layar
     def test_monitor_data(self):
         b1 = self.check_in("B 130 AA", booking=True)
         self.check_in("B 131 AA")
@@ -206,7 +196,6 @@ class TestAntrian(TransactionCase):
         self.assertEqual(data["booking"]["called"], [{"number": "B-001", "meja": "Meja 1"}])
         self.assertEqual(data["non_booking"]["waiting"], ["N-001"])
         self.assertEqual(len(data["announcements"]), 1)
-        # Monitor tidak menampilkan nomor polisi (data IDMS hanya di backend).
         self.assertNotIn("license_plate", str(data["booking"]))
 
     def test_dashboard_data(self):

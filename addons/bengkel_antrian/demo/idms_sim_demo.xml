@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="demo_rsv_1001" model="idms.sim.reservation">
+        <field name="license_plate">B 1001 RSV</field>
+        <field name="scheduled_arrival" eval="(DateTime.today() + relativedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Agus Pratama</field>
+        <field name="customer_phone">081200001001</field>
+        <field name="vehicle_model">Avanza 1.5 G</field>
+        <field name="service_type">Servis berkala 20.000 km</field>
+    </record>
+    <record id="demo_rsv_2002_pagi" model="idms.sim.reservation">
+        <field name="license_plate">D 2002 RSV</field>
+        <field name="scheduled_arrival" eval="(DateTime.today() + relativedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Dewi Lestari</field>
+        <field name="customer_phone">081200002002</field>
+        <field name="vehicle_model">Innova 2.4 V</field>
+        <field name="service_type">Ganti oli (pagi, 09:00)</field>
+    </record>
+    <record id="demo_rsv_2002_siang" model="idms.sim.reservation">
+        <field name="license_plate">D 2002 RSV</field>
+        <field name="scheduled_arrival" eval="(DateTime.today() + relativedelta(hours=7)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Dewi Lestari</field>
+        <field name="customer_phone">081200002002</field>
+        <field name="vehicle_model">Innova 2.4 V</field>
+        <field name="service_type">Spooring (siang, 14:00)</field>
+    </record>
+    <record id="demo_rsv_3003" model="idms.sim.reservation">
+        <field name="license_plate">F 3003 RSV</field>
+        <field name="scheduled_arrival" eval="(DateTime.today() - relativedelta(days=2) + relativedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Fajar Nugroho</field>
+        <field name="customer_phone">081200003003</field>
+        <field name="vehicle_model">Rush 1.5 S</field>
+        <field name="service_type">Servis berkala (terlambat 2 hari)</field>
+    </record>
+    <record id="demo_rsv_4004" model="idms.sim.reservation">
+        <field name="license_plate">B 4004 RSV</field>
+        <field name="scheduled_arrival" eval="(DateTime.today() + relativedelta(days=5, hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Bayu Saputra</field>
+        <field name="customer_phone">081200004004</field>
+        <field name="vehicle_model">Yaris 1.5 S</field>
+        <field name="service_type">Servis berkala (datang 5 hari lebih awal)</field>
+    </record>
+
+    <record id="demo_vhc_5005" model="idms.sim.vehicle">
+        <field name="license_plate">B 5005 VHC</field>
+        <field name="vin">MHFAA8GS5K0005005</field>
+        <field name="vehicle_model">Calya 1.2 G</field>
+        <field name="year">2019</field>
+        <field name="customer_name">Wati (data kendaraan)</field>
+        <field name="customer_phone">081200005005</field>
+    </record>
+    <record id="demo_wo_5005_lama" model="idms.sim.work.order">
+        <field name="license_plate">B 5005 VHC</field>
+        <field name="pkb_date" eval="(DateTime.today() - relativedelta(months=8)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Wati Susanti (PKB lama)</field>
+        <field name="customer_phone">081200005005</field>
+        <field name="vehicle_model">Calya 1.2 G</field>
+        <field name="payment_state">paid</field>
+        <field name="amount">650000</field>
+        <field name="note">Servis 10.000 km</field>
+    </record>
+    <record id="demo_wo_5005_baru" model="idms.sim.work.order">
+        <field name="license_plate">B 5005 VHC</field>
+        <field name="pkb_date" eval="(DateTime.today() - relativedelta(months=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="customer_name">Wati Susanti</field>
+        <field name="customer_phone">081299995005</field>
+        <field name="vehicle_model">Calya 1.2 G AT</field>
+        <field name="payment_state">paid</field>
+        <field name="amount">980000</field>
+        <field name="note">Servis 20.000 km (PKB terakhir)</field>
+    </record>
+
+    <record id="demo_vhc_6006" model="idms.sim.vehicle">
+        <field name="license_plate">B 6006 FLT</field>
+        <field name="vin">MHKA6GJ6JJ0006006</field>
+        <field name="vehicle_model">Gran Max Blind Van</field>
+        <field name="year">2021</field>
+        <field name="customer_name">PT Logistik Nusantara</field>
+        <field name="customer_phone">0215556006</field>
+        <field name="customer_type">fleet</field>
+    </record>
+</odoo>

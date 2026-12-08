@@ -79,7 +79,6 @@ class AntrianCabang(models.Model):
             cabang.service_advisor_count = len(cabang.service_advisor_ids)
 
     def action_regenerate_monitor_token(self):
-        """Ganti token jika URL monitor bocor. Monitor lama harus dibuka ulang."""
         for cabang in self:
             cabang.monitor_token = _new_token()
 
@@ -91,11 +90,7 @@ class AntrianCabang(models.Model):
             "target": "new",
         }
 
-    # ------------------------------------------------------------------
-    # Waktu lokal cabang
-    # ------------------------------------------------------------------
     def _local_now(self):
-        """Waktu sekarang di zona waktu cabang (naive datetime)."""
         self.ensure_one()
         tz = pytz.timezone(self.tz or "Asia/Jakarta")
         return pytz.utc.localize(fields.Datetime.now()).astimezone(tz).replace(tzinfo=None)
@@ -104,7 +99,6 @@ class AntrianCabang(models.Model):
         return self._local_now().date()
 
     def _to_local(self, dt):
-        """Ubah datetime UTC (naive, dari database) ke waktu lokal cabang."""
         self.ensure_one()
         if not dt:
             return False

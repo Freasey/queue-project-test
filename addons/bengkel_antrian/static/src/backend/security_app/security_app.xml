@@ -5,34 +5,37 @@
             <ul class="nav nav-pills nav-fill p-2 border-bottom sticky-top bg-view">
                 <li class="nav-item">
                     <a href="#" t-attf-class="nav-link {{ state.tab === 'checkin' ? 'active' : '' }}"
-                       t-on-click.prevent="() => this.setTab('checkin')"><i class="fa fa-sign-in me-1"/>Check In</a>
+                       t-on-click.prevent="() => this.setTab('checkin')">Check In</a>
                 </li>
                 <li class="nav-item">
                     <a href="#" t-attf-class="nav-link {{ state.tab === 'list' ? 'active' : '' }}"
-                       t-on-click.prevent="() => this.setTab('list')"><i class="fa fa-list me-1"/>Hari Ini</a>
+                       t-on-click.prevent="() => this.setTab('list')">Hari Ini</a>
                 </li>
                 <li class="nav-item">
                     <a href="#" t-attf-class="nav-link {{ state.tab === 'checkout' ? 'active' : '' }}"
-                       t-on-click.prevent="() => this.setTab('checkout')"><i class="fa fa-sign-out me-1"/>Check Out</a>
+                       t-on-click.prevent="() => this.setTab('checkout')">Check Out</a>
                 </li>
             </ul>
 
             <div class="container py-3" style="max-width: 560px;">
-                <!-- CHECK IN -->
                 <t t-if="state.tab === 'checkin'">
                     <h3>Check In Kendaraan</h3>
                     <form t-on-submit="checkIn">
                         <label class="form-label" for="plate">Nomor Polisi</label>
                         <input id="plate" type="text" class="form-control form-control-lg text-uppercase fw-bold"
                                placeholder="B 1234 XYZ" autocomplete="off" t-model="state.plate" autofocus="autofocus"/>
-                        <div class="form-check form-switch mt-3">
+                        <div t-if="manualBooking" class="form-check form-switch mt-3">
                             <input class="form-check-input" type="checkbox" id="is_booking" t-model="state.isBooking"/>
                             <label class="form-check-label" for="is_booking">Customer Booking</label>
-                            <div class="form-text">Ditandai manual selama integrasi IDMS Reservation belum aktif.</div>
+                            <div t-if="state.config.idms_mode === 'off'" class="form-text">Ditandai manual karena integrasi IDMS tidak aktif.</div>
+                            <div t-else="" class="form-text text-warning">IDMS sedang tidak tersedia. Tanyakan ke customer apakah sudah booking.</div>
+                        </div>
+                        <div t-else="" class="form-text mt-3">
+                            Booking dicek otomatis ke IDMS (Reservation).
                         </div>
                         <button type="submit" class="btn btn-primary btn-lg w-100 mt-3"
                                 t-att-disabled="state.busy or !state.plate.trim()">
-                            <i class="fa fa-ticket me-2"/>Buat Nomor Antrian
+                            Buat Nomor Antrian
                         </button>
                     </form>
 
@@ -46,6 +49,11 @@
                                 <span t-attf-class="badge {{ r.ticket.queue_type === 'booking' ? 'text-bg-primary' : 'text-bg-success' }}"
                                       t-out="r.ticket.queue_type === 'booking' ? 'Booking' : 'Non-Booking'"/>
                                 <span t-if="r.ticket.verification_state === 'unverified'" class="badge text-bg-light border ms-1">Belum Terverifikasi</span>
+                                <span t-if="r.ticket.is_new_customer" class="badge text-bg-warning ms-1">Customer Baru</span>
+                            </div>
+                            <div t-if="r.ticket.customer_name or r.ticket.booking_reference" class="mt-2">
+                                <t t-out="r.ticket.customer_name"/>
+                                <t t-if="r.ticket.booking_reference"> &#183; Reservasi <b t-out="r.ticket.booking_reference"/></t>
                             </div>
                             <div class="small text-muted mt-2">Check in <t t-out="r.ticket.check_in_time"/>. Infokan nomor ini ke customer.</div>
                         </div>
@@ -53,7 +61,6 @@
                     <div t-if="r and !r.ok" class="alert alert-danger mt-4" t-out="r.message"/>
                 </t>
 
-                <!-- DAFTAR HARI INI -->
                 <t t-if="state.tab === 'list'">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h3 class="mb-0">Check In Hari Ini</h3>
@@ -91,7 +98,6 @@
                     </div>
                 </t>
 
-                <!-- CHECK OUT -->
                 <t t-if="state.tab === 'checkout'">
                     <h3>Check Out / Gate Out</h3>
                     <div class="card mb-3">
@@ -99,7 +105,7 @@
                             <h5 class="card-title">Scan QR Gate Pass (Retail)</h5>
                             <button t-if="scannerSupported" class="btn btn-primary btn-lg w-100" t-on-click="scanQr"
                                     t-att-disabled="state.busy">
-                                <i class="fa fa-qrcode me-2"/>Scan dengan Kamera
+                                Scan dengan Kamera
                             </button>
                             <div t-else="" class="small text-muted">Kamera tidak didukung di perangkat/browser ini.
                                 Gunakan scanner atau ketik kode di bawah.</div>
@@ -123,7 +129,6 @@
                     </div>
                     <t t-set="c" t-value="state.checkoutResult"/>
                     <div t-if="c" t-attf-class="alert {{ c.ok ? 'alert-success' : 'alert-danger' }} fs-5">
-                        <i t-attf-class="fa {{ c.ok ? 'fa-check-circle' : 'fa-times-circle' }} me-2"/>
                         <t t-out="c.message"/>
                     </div>
                 </t>

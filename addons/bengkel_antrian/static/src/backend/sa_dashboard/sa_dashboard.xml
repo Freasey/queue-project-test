@@ -13,7 +13,6 @@
         <div class="o_antrian_sa_dashboard o_action h-100 overflow-auto bg-view p-3">
             <t t-set="d" t-value="state.data"/>
             <div t-if="d" class="container-fluid">
-                <!-- Header -->
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                     <div>
                         <h2 class="mb-0">Dashboard Service Advisor</h2>
@@ -39,7 +38,7 @@
                         </div>
                         <button class="btn btn-primary btn-lg px-4" t-on-click="callNext"
                                 t-att-disabled="state.busy or !d.sa or d.called.length">
-                            <i class="fa fa-bullhorn me-2"/>Panggil Berikutnya
+                            Panggil Berikutnya
                         </button>
                     </div>
                 </div>
@@ -50,7 +49,6 @@
                 </div>
 
                 <div class="row g-3">
-                    <!-- Kolom kiri: pekerjaan saya -->
                     <div class="col-lg-7">
                         <div class="card mb-3 border-primary">
                             <div class="card-header bg-primary text-white fw-bold">Sedang Dipanggil</div>
@@ -72,13 +70,13 @@
                                     </div>
                                     <div class="d-flex flex-wrap gap-2 mt-3">
                                         <button class="btn btn-success" t-on-click="() => this.startService(t)" t-att-disabled="state.busy">
-                                            <i class="fa fa-play me-1"/>Mulai Layani</button>
+                                            Mulai Layani</button>
                                         <button class="btn btn-outline-primary" t-on-click="() => this.recall(t)" t-att-disabled="state.busy">
-                                            <i class="fa fa-repeat me-1"/>Panggil Ulang</button>
+                                            Panggil Ulang</button>
                                         <button class="btn btn-outline-warning" t-on-click="() => this.markAbsent(t)" t-att-disabled="state.busy">
-                                            <i class="fa fa-user-times me-1"/>Tidak Hadir</button>
+                                            Tidak Hadir</button>
                                         <button class="btn btn-outline-secondary" t-on-click="() => this.transfer(t)">
-                                            <i class="fa fa-exchange me-1"/>Transfer</button>
+                                            Transfer</button>
                                         <button class="btn btn-link" t-on-click="() => this.openDetail(t)">Detail</button>
                                     </div>
                                 </div>
@@ -118,7 +116,7 @@
                                     <div class="d-flex gap-2">
                                         <button t-if="t.payment_state !== 'paid'" class="btn btn-sm btn-warning"
                                                 t-on-click="() => this.counterCall(t)" t-att-disabled="state.busy">
-                                            <i class="fa fa-bullhorn me-1"/>Counter Call</button>
+                                            Counter Call</button>
                                         <button class="btn btn-sm btn-link" t-on-click="() => this.openDetail(t)">Detail</button>
                                     </div>
                                 </li>
@@ -126,7 +124,6 @@
                         </div>
                     </div>
 
-                    <!-- Kolom kanan: daftar menunggu -->
                     <div class="col-lg-5">
                         <div class="card mb-3">
                             <div class="card-header fw-bold">Menunggu (Booking didahulukan)</div>

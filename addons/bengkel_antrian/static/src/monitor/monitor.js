@@ -1,7 +1,3 @@
-/* Monitor TV antrian bengkel (tanpa framework, berjalan di browser TV).
- * - Polling data tiap 2 detik.
- * - Panggilan baru diantrikan dan diucapkan berurutan (E10) dengan Web Speech API id-ID.
- */
 (function () {
     "use strict";
 
@@ -20,7 +16,6 @@
 
     var $ = function (id) { return document.getElementById(id); };
 
-    // ---------------------------------------------------------------- jam
     var DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     var MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
         "Agustus", "September", "Oktober", "November", "Desember"];
@@ -33,7 +28,6 @@
     setInterval(tickClock, 1000);
     tickClock();
 
-    // ---------------------------------------------------------------- suara
     function pickVoice() {
         if (!("speechSynthesis" in window)) { return; }
         var voices = window.speechSynthesis.getVoices();
@@ -47,7 +41,7 @@
     function chime() {
         return new Promise(function (resolve) {
             if (!audioCtx) { resolve(); return; }
-            var notes = [659.25, 523.25, 392.0]; // ding-dong
+            var notes = [659.25, 523.25, 392.0];
             var t = audioCtx.currentTime;
             notes.forEach(function (freq, i) {
                 var osc = audioCtx.createOscillator();
@@ -76,7 +70,6 @@
             var finish = function () { if (!done) { done = true; resolve(); } };
             u.onend = finish;
             u.onerror = finish;
-            // Pengaman jika event onend tidak terpanggil di beberapa browser TV.
             setTimeout(finish, 15000);
             window.speechSynthesis.speak(u);
         });
@@ -89,7 +82,7 @@
         $("hero-label").textContent = item.kind === "cashier" ? "Ke Kasir" : "Nomor Dipanggil";
         hero.classList.toggle("is-cashier", item.kind === "cashier");
         hero.classList.remove("flash");
-        void hero.offsetWidth; // restart animasi
+        void hero.offsetWidth;
         hero.classList.add("flash");
     }
 
@@ -105,7 +98,7 @@
                 await chime();
                 await speak(item.text);
                 await new Promise(function (r) { setTimeout(r, 600); });
-                await speak(item.text); // diulang dua kali agar jelas
+                await speak(item.text);
                 await new Promise(function (r) { setTimeout(r, 800); });
             } else {
                 await new Promise(function (r) { setTimeout(r, 3000); });
@@ -120,9 +113,8 @@
             var Ctx = window.AudioContext || window.webkitAudioContext;
             if (Ctx && !audioCtx) { audioCtx = new Ctx(); }
             if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
-        } catch (e) { /* tanpa chime */ }
+        } catch (e) {}
         if ("speechSynthesis" in window) {
-            // "Membuka kunci" speech synthesis dengan ucapan kosong.
             var u = new SpeechSynthesisUtterance(" ");
             u.lang = "id-ID";
             window.speechSynthesis.speak(u);
@@ -134,7 +126,6 @@
         if (!soundEnabled && (ev.key === "Enter" || ev.key === " ")) { enableSound(); }
     });
 
-    // ---------------------------------------------------------------- render
     function el(tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) { e.className = cls; }

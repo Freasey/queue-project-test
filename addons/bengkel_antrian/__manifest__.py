@@ -15,7 +15,8 @@ Antrian Service Bengkel
 * Gate Out: scan QR gate pass atau input nomor polisi (Fleet boleh tanpa lunas).
 * Laporan waktu tunggu dan waktu layanan per SA.
 
-Integrasi IDMS belum diaktifkan (lihat ``_idms_lookup``).
+* Simulasi IDMS (Reservation, Vehicle Information, Work Order/PKB, Service Queue) yang datanya
+  bisa diubah bebas, lewat adapter ``antrian.idms`` yang nanti bisa diganti ke API asli.
 """,
     "author": "Freasey",
     "license": "LGPL-3",
@@ -25,6 +26,7 @@ Integrasi IDMS belum diaktifkan (lihat ``_idms_lookup``).
         "security/ir.model.access.csv",
         "data/antrian_data.xml",
         "data/ir_cron.xml",
+        "data/idms_sim_data.xml",
         "wizards/antrian_transfer_wizard_views.xml",
         "wizards/antrian_cancel_wizard_views.xml",
         "views/antrian_cabang_views.xml",
@@ -33,9 +35,11 @@ Integrasi IDMS belum diaktifkan (lihat ``_idms_lookup``).
         "views/antrian_call_log_views.xml",
         "views/antrian_templates.xml",
         "views/antrian_menus.xml",
+        "views/idms_sim_views.xml",
     ],
     "demo": [
         "demo/antrian_demo.xml",
+        "demo/idms_sim_demo.xml",
     ],
     "assets": {
         "web.assets_backend": [

@@ -1,5 +1,3 @@
-# Odoo 18 Community + PostgreSQL 16 untuk sistem antrian bengkel.
-# Pemakaian: lihat README.md bagian "Menjalankan dengan Docker".
 services:
   db:
     image: postgres:16
@@ -18,14 +16,12 @@ services:
     ports:
       - "${ODOO_PORT:-8069}:8069"
     environment:
-      # Default: database lokal (service "db"). Untuk Neon, isi DB_HOST dkk. di file .env.
       HOST: ${DB_HOST:-db}
       PORT: ${DB_PORT:-5432}
       USER: ${DB_USER:-odoo}
       PASSWORD: ${DB_PASSWORD:-odoo}
     volumes:
       - ./addons:/mnt/extra-addons:ro
-      - ./config:/etc/odoo:ro
       - odoo-data:/var/lib/odoo
 
 volumes:

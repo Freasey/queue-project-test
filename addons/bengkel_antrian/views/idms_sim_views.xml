@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="idms_sim_reservation_view_list" model="ir.ui.view">
+        <field name="name">idms.sim.reservation.list</field>
+        <field name="model">idms.sim.reservation</field>
+        <field name="arch" type="xml">
+            <list string="Reservation" decoration-muted="state != 'booked'">
+                <field name="name"/>
+                <field name="license_plate"/>
+                <field name="scheduled_arrival"/>
+                <field name="customer_name"/>
+                <field name="vehicle_model"/>
+                <field name="service_type" optional="show"/>
+                <field name="queue_name" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'booked'"
+                       decoration-success="state == 'arrived'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="idms_sim_reservation_view_form" model="ir.ui.view">
+        <field name="name">idms.sim.reservation.form</field>
+        <field name="model">idms.sim.reservation</field>
+        <field name="arch" type="xml">
+            <form string="Reservation">
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="license_plate" placeholder="B 1234 XYZ"/>
+                            <field name="scheduled_arrival"/>
+                            <field name="service_type"/>
+                            <field name="queue_name" invisible="not queue_name"/>
+                        </group>
+                        <group>
+                            <field name="customer_name"/>
+                            <field name="customer_phone" widget="phone"/>
+                            <field name="vehicle_model"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Catatan"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="idms_sim_reservation_view_search" model="ir.ui.view">
+        <field name="name">idms.sim.reservation.search</field>
+        <field name="model">idms.sim.reservation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="license_plate"/>
+                <field name="name"/>
+                <field name="customer_name"/>
+                <filter name="booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="today" string="Hari Ini"
+                        domain="[('scheduled_arrival', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')),
+                                 ('scheduled_arrival', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_idms_sim_reservation" model="ir.actions.act_window">
+        <field name="name">Reservation</field>
+        <field name="res_model">idms.sim.reservation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Buat reservasi tiruan</p>
+            <p>Nomor polisi yang punya reservasi Booked dalam batas toleransi hari akan otomatis
+                mendapat nomor antrian Booking saat Check In.</p>
+        </field>
+    </record>
+
+    <record id="idms_sim_vehicle_view_list" model="ir.ui.view">
+        <field name="name">idms.sim.vehicle.list</field>
+        <field name="model">idms.sim.vehicle</field>
+        <field name="arch" type="xml">
+            <list string="Vehicle Information">
+                <field name="license_plate"/>
+                <field name="vehicle_model"/>
+                <field name="year" optional="show"/>
+                <field name="vin" optional="hide"/>
+                <field name="customer_name"/>
+                <field name="customer_phone" optional="show"/>
+                <field name="customer_type" widget="badge" decoration-warning="customer_type == 'fleet'"/>
+                <field name="work_order_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="idms_sim_vehicle_view_form" model="ir.ui.view">
+        <field name="name">idms.sim.vehicle.form</field>
+        <field name="model">idms.sim.vehicle</field>
+        <field name="arch" type="xml">
+            <form string="Vehicle Information">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="license_plate" placeholder="B 1234 XYZ"/></h1>
+                    </div>
+                    <group>
+                        <group string="Kendaraan">
+                            <field name="vehicle_model"/>
+                            <field name="year"/>
+                            <field name="vin"/>
+                        </group>
+                        <group string="Customer">
+                            <field name="customer_name"/>
+                            <field name="customer_phone" widget="phone"/>
+                            <field name="customer_type"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Riwayat PKB" name="pkb">
+                            <field name="work_order_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="pkb_date"/>
+                                    <field name="customer_type"/>
+                                    <field name="payment_state"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_idms_sim_vehicle" model="ir.actions.act_window">
+        <field name="name">Vehicle Information</field>
+        <field name="res_model">idms.sim.vehicle</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="idms_sim_work_order_view_list" model="ir.ui.view">
+        <field name="name">idms.sim.work.order.list</field>
+        <field name="model">idms.sim.work.order</field>
+        <field name="arch" type="xml">
+            <list string="Work Order / PKB">
+                <field name="name"/>
+                <field name="pkb_date"/>
+                <field name="license_plate"/>
+                <field name="customer_name"/>
+                <field name="vehicle_model" optional="show"/>
+                <field name="customer_type" widget="badge" decoration-warning="customer_type == 'fleet'"/>
+                <field name="queue_name" optional="show"/>
+                <field name="sa_name" optional="hide"/>
+                <field name="amount" optional="show" sum="Total"/>
+                <field name="payment_state" widget="badge" decoration-success="payment_state == 'paid'"
+                       decoration-danger="payment_state == 'unpaid'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="idms_sim_work_order_view_form" model="ir.ui.view">
+        <field name="name">idms.sim.work.order.form</field>
+        <field name="model">idms.sim.work.order</field>
+        <field name="arch" type="xml">
+            <form string="Work Order / PKB">
+                <header>
+                    <field name="payment_state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="license_plate" placeholder="B 1234 XYZ"/>
+                            <field name="pkb_date"/>
+                            <field name="queue_name"/>
+                            <field name="sa_name"/>
+                        </group>
+                        <group>
+                            <field name="customer_name"/>
+                            <field name="customer_phone" widget="phone"/>
+                            <field name="vehicle_model"/>
+                            <field name="customer_type"/>
+                            <field name="amount"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Pekerjaan / catatan"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="idms_sim_work_order_view_search" model="ir.ui.view">
+        <field name="name">idms.sim.work.order.search</field>
+        <field name="model">idms.sim.work.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="license_plate"/>
+                <field name="name"/>
+                <field name="customer_name"/>
+                <filter name="unpaid" string="Belum Lunas" domain="[('payment_state', '=', 'unpaid')]"/>
+                <filter name="fleet" string="Fleet" domain="[('customer_type', '=', 'fleet')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_idms_sim_work_order" model="ir.actions.act_window">
+        <field name="name">Work Order (PKB)</field>
+        <field name="res_model">idms.sim.work.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada PKB</p>
+            <p>PKB baru dibuat otomatis saat SA menekan Mulai Layani. Ubah Tipe Customer atau
+                Status Bayar di sini untuk menguji Check Out.</p>
+        </field>
+    </record>
+
+    <record id="idms_sim_service_queue_view_list" model="ir.ui.view">
+        <field name="name">idms.sim.service.queue.list</field>
+        <field name="model">idms.sim.service.queue</field>
+        <field name="arch" type="xml">
+            <list string="Service Queue" create="0">
+                <field name="received_time"/>
+                <field name="event"/>
+                <field name="queue_name"/>
+                <field name="queue_type"/>
+                <field name="license_plate"/>
+                <field name="check_in_time"/>
+                <field name="sa_name"/>
+                <field name="status"/>
+                <field name="cabang_name" optional="hide"/>
+                <field name="queue_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="idms_sim_service_queue_view_search" model="ir.ui.view">
+        <field name="name">idms.sim.service.queue.search</field>
+        <field name="model">idms.sim.service.queue</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="license_plate"/>
+                <field name="queue_name"/>
+                <filter name="resync" string="Kiriman Ulang" domain="[('event', 'ilike', 'ulang')]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_queue" string="Nomor Antrian" context="{'group_by': 'queue_name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_idms_sim_service_queue" model="ir.actions.act_window">
+        <field name="name">Service Queue</field>
+        <field name="res_model">idms.sim.service.queue</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada data dari Odoo</p>
+            <p>Setiap Check In, panggilan SA, Mulai Layani, Finish, Transfer, dan Gate Out
+                mengirim satu baris ke sini.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_idms_sim" name="Simulasi IDMS" parent="menu_antrian_root" sequence="85"
+              groups="group_antrian_admin"/>
+    <menuitem id="menu_idms_sim_reservation" parent="menu_idms_sim" sequence="10"
+              action="action_idms_sim_reservation"/>
+    <menuitem id="menu_idms_sim_vehicle" parent="menu_idms_sim" sequence="20"
+              action="action_idms_sim_vehicle"/>
+    <menuitem id="menu_idms_sim_work_order" parent="menu_idms_sim" sequence="30"
+              action="action_idms_sim_work_order"/>
+    <menuitem id="menu_idms_sim_service_queue" parent="menu_idms_sim" sequence="40"
+              action="action_idms_sim_service_queue"/>
+    <menuitem id="menu_idms_sim_settings" name="Pengaturan (IDMS Down, Toleransi)" parent="menu_idms_sim"
+              sequence="90" action="action_antrian_cabang"/>
+</odoo>

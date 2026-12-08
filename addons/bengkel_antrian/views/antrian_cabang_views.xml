@@ -10,6 +10,8 @@
                 <field name="closing_time" widget="float_time"/>
                 <field name="booking_tolerance_days"/>
                 <field name="max_recall"/>
+                <field name="idms_mode"/>
+                <field name="idms_sim_down" widget="boolean_toggle"/>
                 <field name="service_advisor_count"/>
             </list>
         </field>
@@ -39,6 +41,20 @@
                         <group string="Aturan Antrian">
                             <field name="booking_tolerance_days"/>
                             <field name="max_recall"/>
+                        </group>
+                    </group>
+                    <group string="Integrasi IDMS">
+                        <group>
+                            <field name="idms_mode" widget="radio"/>
+                            <field name="idms_sim_down" invisible="idms_mode != 'simulation'"
+                                   widget="boolean_toggle"/>
+                        </group>
+                        <group invisible="idms_mode == 'off'">
+                            <field name="idms_pending_count"/>
+                            <button name="action_idms_resync" type="object" string="Kirim Ulang Sekarang"
+                                    class="btn-link ps-0" colspan="2" invisible="not idms_pending_count"/>
+                            <button name="action_open_idms_service_queue" type="object"
+                                    string="Lihat Service Queue IDMS" class="btn-link ps-0" colspan="2"/>
                         </group>
                     </group>
                     <group string="Monitor TV">

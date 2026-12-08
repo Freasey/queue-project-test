@@ -17,7 +17,6 @@ class AntrianController(http.Controller):
 
     @http.route("/antrian/monitor/<string:token>", type="http", auth="public", sitemap=False)
     def monitor(self, token, **kw):
-        """Halaman monitor TV (tanpa login, dilindungi token di URL)."""
         cabang = self._cabang_by_token(token)
         return request.render(
             "bengkel_antrian.monitor_page", {"cabang": cabang, "token": token}
@@ -43,7 +42,6 @@ class AntrianController(http.Controller):
 
     @http.route("/antrian/gatepass/<string:token>", type="http", auth="public", sitemap=False)
     def gate_pass(self, token, **kw):
-        """Gate pass QR: dicetak kasir atau ditampilkan di HP customer."""
         ticket = (
             request.env["antrian.queue"].sudo().search([("gate_pass_token", "=", token)], limit=1)
             if token

@@ -22,7 +22,6 @@ STATES = [
     ("cancelled", "Batal"),
 ]
 
-# Status yang masih "hidup" pada hari antrian dibuat.
 OPEN_STATES = ("waiting", "called", "absent")
 
 PLATE_RE = re.compile(r"^[A-Z0-9 ]{3,15}$")
@@ -34,15 +33,10 @@ GROUP_ADMIN = "bengkel_antrian.group_antrian_admin"
 
 
 def normalize_plate(plate):
-    """'b  1234xyz ' -> 'B 1234XYZ' (huruf besar, spasi tunggal)."""
     return re.sub(r"\s+", " ", (plate or "").upper()).strip()
 
 
 def spoken_plate(plate):
-    """Nomor polisi untuk suara: 'B 1234 XYZ' -> 'B, 1 2 3 4, X Y Z'.
-
-    Angka dieja satu per satu supaya tidak dibaca "seribu dua ratus...".
-    """
     parts = []
     for token in re.findall(r"[A-Z]+|[0-9]+", normalize_plate(plate)):
         parts.append(" ".join(token))
@@ -83,7 +77,6 @@ class AntrianQueue(models.Model):
     )
     meja = fields.Char(related="sa_id.meja", string="Meja")
 
-    # Waktu proses
     check_in_time = fields.Datetime("Waktu Check In", readonly=True)
     first_call_time = fields.Datetime("Pertama Dipanggil", readonly=True)
     call_time = fields.Datetime("Terakhir Dipanggil", readonly=True)
@@ -107,7 +100,6 @@ class AntrianQueue(models.Model):
         help="Dari Mulai Layani sampai Finish.",
     )
 
-    # Data kendaraan / customer (dilengkapi SA, nanti juga dari IDMS)
     verification_state = fields.Selection(
         [("unverified", "Belum Terverifikasi"), ("verified", "Terverifikasi IDMS")],
         string="Verifikasi IDMS",
@@ -128,8 +120,16 @@ class AntrianQueue(models.Model):
         help="Fleet boleh Gate Out tanpa lunas. Retail wajib lunas (Gate Pass QR).",
     )
     notes = fields.Text("Catatan")
+    idms_sync_state = fields.Selection(
+        [("na", "Tidak aktif"), ("pending", "Menunggu kirim ulang"), ("synced", "Terkirim")],
+        string="Service Queue IDMS",
+        default="na",
+        readonly=True,
+        help="Status pengiriman data antrian ke IDMS Service Queue. Menunggu kirim ulang "
+        "berarti IDMS sedang tidak tersedia; dikirim ulang otomatis setelah normal.",
+    )
+    pkb_number = fields.Char("No. PKB", readonly=True, copy=False, tracking=True)
 
-    # Pembayaran & gate pass
     payment_state = fields.Selection(
         [("unpaid", "Belum Lunas"), ("paid", "Lunas")],
         string="Pembayaran",
@@ -153,9 +153,6 @@ class AntrianQueue(models.Model):
         ("gate_pass_token_uniq", "unique(gate_pass_token)", "Token gate pass harus unik."),
     ]
 
-    # ------------------------------------------------------------------
-    # Compute
-    # ------------------------------------------------------------------
     @api.depends("license_plate")
     def _compute_plate_key(self):
         for rec in self:
@@ -175,9 +172,6 @@ class AntrianQueue(models.Model):
                 else 0.0
             )
 
-    # ------------------------------------------------------------------
-    # ORM
-    # ------------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -217,9 +211,6 @@ class AntrianQueue(models.Model):
             )
         return plate
 
-    # ------------------------------------------------------------------
-    # Helper
-    # ------------------------------------------------------------------
     def _state_label(self):
         self.ensure_one()
         return dict(STATES)[self.state]
@@ -253,7 +244,6 @@ class AntrianQueue(models.Model):
         return sa
 
     def _check_own_ticket(self, sa):
-        """SA hanya boleh memproses antrian miliknya sendiri (Admin boleh semua)."""
         for rec in self:
             if rec.sa_id != sa and not self.env.user.has_group(GROUP_ADMIN):
                 raise UserError(
@@ -278,7 +268,6 @@ class AntrianQueue(models.Model):
                 )
 
     def _check_duplicate_check_in(self, cabang, date, plate, exclude=None):
-        """E3: nomor polisi yang sama tidak boleh check-in dua kali di hari yang sama."""
         domain = [
             ("cabang_id", "=", cabang.id),
             ("date", "=", date),
@@ -326,42 +315,64 @@ class AntrianQueue(models.Model):
             )
 
     def _idms_lookup(self, cabang, plate):
-        """Titik integrasi IDMS (Reservation + Vehicle Information/WO).
+        return self.env["antrian.idms"].lookup(cabang, plate)
 
-        BELUM AKTIF: menunggu keputusan desain integrasi IDMS. Selama belum aktif,
-        fungsi ini mengembalikan None sehingga antrian dibuat dengan status
-        "Belum Terverifikasi" (sesuai skenario E7, IDMS tidak tersedia).
-
-        Nanti diharapkan mengembalikan dict, mis.:
-            {"booking": True/False, "booking_reference": "...",
-             "found": True/False, "customer_name": "...", "vehicle_model": "...",
-             "customer_type": "retail"/"fleet"}
-        """
-        return None
-
-    def _idms_push_service_queue(self):
-        """Titik integrasi IDMS Service Queue (kirim antrian saat check-in & assign SA).
-
-        BELUM AKTIF: lihat ``_idms_lookup``.
-        """
+    def _idms_push_service_queue(self, event):
+        Idms = self.env["antrian.idms"]
+        for rec in self:
+            if rec.cabang_id.idms_mode == "off":
+                continue
+            sent = Idms.push_service_queue(rec, event)
+            rec.idms_sync_state = "synced" if sent else "pending"
         return True
 
-    # ------------------------------------------------------------------
-    # Check In (Security)
-    # ------------------------------------------------------------------
+    @api.model
+    def _idms_resync(self, cabangs):
+        Idms = self.env["antrian.idms"]
+        for cabang in cabangs:
+            if not Idms.is_available(cabang):
+                continue
+            today = cabang._local_today()
+            for rec in self.search(
+                [("cabang_id", "=", cabang.id), ("date", "=", today),
+                 ("verification_state", "=", "unverified"), ("state", "not in", ("cancelled", "no_show"))]
+            ):
+                rec._idms_apply_lookup(Idms.lookup(cabang, rec.license_plate), resync=True)
+            pending = self.search([("cabang_id", "=", cabang.id), ("idms_sync_state", "=", "pending")])
+            pending._idms_push_service_queue("resync")
+        return True
+
+    def _idms_apply_lookup(self, idms, resync=False):
+        self.ensure_one()
+        if idms is None:
+            return
+        self.write(
+            {
+                "verification_state": "verified",
+                "is_new_customer": not idms.get("found"),
+                "booking_reference": idms.get("booking_reference") or self.booking_reference,
+                "customer_name": idms.get("customer_name") or self.customer_name,
+                "customer_phone": idms.get("customer_phone") or self.customer_phone,
+                "vehicle_model": idms.get("vehicle_model") or self.vehicle_model,
+                "customer_type": idms.get("customer_type") or self.customer_type,
+            }
+        )
+        self.env["antrian.idms"].mark_reservation_arrived(idms.get("reservation_id"), self)
+        if resync:
+            body = _("Diverifikasi ulang ke IDMS setelah IDMS normal kembali.")
+            if idms.get("booking") and self.queue_type != "booking":
+                body += " " + _(
+                    "IDMS mencatat reservasi %s, tetapi nomor antrian sudah dibuat sebagai Non-Booking.",
+                    idms.get("booking_reference"),
+                )
+            self._message_log(body=body)
+
     @api.model
     def action_check_in(self, license_plate, is_booking=False, cabang_id=False):
-        """Buat nomor antrian dari nomor polisi. Dipanggil dari layar Security.
-
-        ``is_booking`` adalah penanda Booking manual dari Security, dipakai selama
-        integrasi IDMS Reservation belum aktif.
-        """
         self._check_any_group(GROUP_SECURITY, GROUP_SA)
         cabang = self._get_cabang(cabang_id)
         plate = self._validate_plate(license_plate)
 
-        # Kunci baris cabang: nomor urut & cek duplikat jadi aman walau
-        # beberapa Security check-in bersamaan.
         self.env.cr.execute(
             "SELECT id FROM antrian_cabang WHERE id = %s FOR UPDATE", [cabang.id]
         )
@@ -369,7 +380,11 @@ class AntrianQueue(models.Model):
         self._check_duplicate_check_in(cabang, today, plate)
 
         idms = self._idms_lookup(cabang, plate)
-        queue_type = "booking" if (is_booking or (idms and idms.get("booking"))) else "non_booking"
+        if idms is not None:
+            booking = idms.get("booking")
+        else:
+            booking = bool(is_booking)
+        queue_type = "booking" if booking else "non_booking"
 
         self.env.cr.execute(
             """SELECT COALESCE(MAX(number), 0) FROM antrian_queue
@@ -387,32 +402,18 @@ class AntrianQueue(models.Model):
             "license_plate": plate,
             "check_in_time": fields.Datetime.now(),
         }
-        if idms is not None:
-            vals.update(
-                verification_state="verified",
-                is_new_customer=not idms.get("found", True),
-                booking_reference=idms.get("booking_reference"),
-                customer_name=idms.get("customer_name"),
-                vehicle_model=idms.get("vehicle_model"),
-                customer_type=idms.get("customer_type") or "retail",
-            )
         ticket = self.create(vals)
-        ticket._idms_push_service_queue()
+        ticket._idms_apply_lookup(idms)
+        ticket._idms_push_service_queue("check_in")
         return ticket._ticket_info()
 
-    # ------------------------------------------------------------------
-    # Service Advisor
-    # ------------------------------------------------------------------
     @api.model
     def action_call_next(self):
-        """Panggil Berikutnya: Booking didahulukan, lalu urutan nomor terkecil."""
         self._check_any_group(GROUP_SA)
         sa = self._get_current_sa()
         self._check_sa_free(sa)
         today = sa.cabang_id._local_today()
         type_filter = "AND queue_type = 'booking'" if sa.booking_only else ""
-        # SKIP LOCKED (E6): jika dua SA menekan bersamaan, masing-masing
-        # mendapat nomor berbeda.
         self.env.cr.execute(
             f"""SELECT id FROM antrian_queue
                 WHERE cabang_id = %s AND date = %s AND state = 'waiting' {type_filter}
@@ -434,7 +435,6 @@ class AntrianQueue(models.Model):
         return ticket._ticket_info()
 
     def action_call(self):
-        """Panggil nomor tertentu (SA boleh memilih nomor mana pun)."""
         self.ensure_one()
         self._check_any_group(GROUP_SA)
         sa = self._get_current_sa()
@@ -485,16 +485,15 @@ class AntrianQueue(models.Model):
             }
         )
         self._announce("call", sa.meja)
-        self._idms_push_service_queue()
+        self._idms_push_service_queue("call")
 
     def action_recall(self):
-        """Panggil Ulang. Setelah melewati batas, otomatis Tidak Hadir."""
         self.ensure_one()
         self._check_any_group(GROUP_SA)
         self._check_state(["called"], _("dipanggil ulang"))
         sa = self._get_current_sa(raise_if_missing=False) or self.sa_id
         self._check_own_ticket(sa)
-        recalls = self.call_count  # panggilan pertama tidak dihitung sebagai ulang
+        recalls = self.call_count
         vals = {"call_count": self.call_count + 1, "call_time": fields.Datetime.now()}
         self._announce("recall", self.sa_id.meja)
         if recalls >= self.cabang_id.max_recall:
@@ -503,7 +502,6 @@ class AntrianQueue(models.Model):
         return self._ticket_info()
 
     def action_mark_absent(self):
-        """Tidak Hadir: SA bebas memanggil nomor lain; antrian bisa dipanggil lagi."""
         self._check_any_group(GROUP_SA)
         self._check_state(["called"], _("ditandai Tidak Hadir"))
         self._check_own_ticket(self._get_current_sa(raise_if_missing=False))
@@ -511,32 +509,33 @@ class AntrianQueue(models.Model):
         return True
 
     def action_back_to_queue(self):
-        """Kembalikan antrian Tidak Hadir ke daftar menunggu."""
         self._check_any_group(GROUP_SA, GROUP_SECURITY)
         self._check_state(["absent"], _("dikembalikan ke antrian"))
         self.write({"state": "waiting", "sa_id": False, "call_count": 0})
         return True
 
     def action_start_service(self):
-        """Mulai Layani: penerimaan kendaraan oleh SA (pembuatan PKB di IDMS)."""
         self._check_any_group(GROUP_SA)
         self._check_state(["called"], _("mulai dilayani"))
         self._check_own_ticket(self._get_current_sa(raise_if_missing=False))
         self.write({"state": "in_progress", "service_start_time": fields.Datetime.now()})
-        self._idms_push_service_queue()
+        Idms = self.env["antrian.idms"]
+        for rec in self.filtered(lambda r: not r.pkb_number):
+            pkb = Idms.create_pkb(rec)
+            if pkb:
+                rec.pkb_number = pkb
+        self._idms_push_service_queue("start")
         return True
 
     def action_finish(self):
-        """Finish: pekerjaan bengkel selesai."""
         self._check_any_group(GROUP_SA)
         self._check_state(["in_progress"], _("di-Finish"))
         self._check_own_ticket(self._get_current_sa(raise_if_missing=False))
         self.write({"state": "finished", "finish_time": fields.Datetime.now()})
-        self._idms_push_service_queue()
+        self._idms_push_service_queue("finish")
         return True
 
     def action_counter_call(self):
-        """Counter Call: panggil customer ke kasir (suara + monitor)."""
         self._check_any_group(GROUP_SA, GROUP_CASHIER)
         self._check_state(["finished"], _("dipanggil ke kasir"))
         self._announce("cashier", _("kasir"))
@@ -571,7 +570,6 @@ class AntrianQueue(models.Model):
         }
 
     def _transfer_to(self, new_sa):
-        """E8: pindahkan antrian ke SA lain."""
         self.ensure_one()
         self._check_any_group(GROUP_SA)
         self._check_state(["called", "in_progress", "finished"], _("ditransfer"))
@@ -592,11 +590,8 @@ class AntrianQueue(models.Model):
         )
         if self.state == "called":
             self._announce("transfer", new_sa.meja)
-        self._idms_push_service_queue()
+        self._idms_push_service_queue("transfer")
 
-    # ------------------------------------------------------------------
-    # Kasir
-    # ------------------------------------------------------------------
     def action_mark_paid(self):
         self._check_any_group(GROUP_CASHIER)
         self._check_state(["finished"], _("ditandai lunas"))
@@ -611,6 +606,7 @@ class AntrianQueue(models.Model):
                     "gate_pass_token": uuid.uuid4().hex,
                 }
             )
+            self.env["antrian.idms"].mark_pkb_paid(rec)
         return True
 
     def action_print_gate_pass(self):
@@ -623,13 +619,10 @@ class AntrianQueue(models.Model):
             "target": "new",
         }
 
-    # ------------------------------------------------------------------
-    # Gate Out (Security)
-    # ------------------------------------------------------------------
     def _do_gate_out(self):
         self.ensure_one()
         self.write({"state": "gate_out", "gate_out_time": fields.Datetime.now()})
-        self._idms_push_service_queue()
+        self._idms_push_service_queue("gate_out")
         return {
             "ok": True,
             "message": _("%(plate)s (%(name)s) boleh keluar. Gate Out tercatat.",
@@ -639,7 +632,6 @@ class AntrianQueue(models.Model):
 
     @api.model
     def action_gate_out_by_plate(self, license_plate, cabang_id=False):
-        """Check Out dengan input nomor polisi (terutama untuk customer Fleet)."""
         self._check_any_group(GROUP_SECURITY)
         cabang = self._get_cabang(cabang_id)
         plate = self._validate_plate(license_plate)
@@ -669,7 +661,10 @@ class AntrianQueue(models.Model):
                              plate=plate, state=ticket._state_label()),
                 "ticket": ticket._ticket_info(),
             }
-        if ticket.customer_type == "fleet" or ticket.payment_state == "paid":
+        pkb = self.env["antrian.idms"].get_pkb_status(ticket) or {}
+        is_fleet = "fleet" in (ticket.customer_type, pkb.get("customer_type"))
+        is_paid = "paid" in (ticket.payment_state, pkb.get("payment_state"))
+        if is_fleet or is_paid:
             return ticket._do_gate_out()
         return {
             "ok": False,
@@ -679,10 +674,8 @@ class AntrianQueue(models.Model):
 
     @api.model
     def action_gate_out_by_token(self, token):
-        """Check Out dengan scan QR gate pass."""
         self._check_any_group(GROUP_SECURITY)
         token = (token or "").strip()
-        # QR berisi URL gate pass; ambil token di bagian akhir.
         token = token.rstrip("/").rsplit("/", 1)[-1]
         ticket = self.search([("gate_pass_token", "=", token)], limit=1) if token else self
         if not ticket:
@@ -703,9 +696,6 @@ class AntrianQueue(models.Model):
             }
         return ticket._do_gate_out()
 
-    # ------------------------------------------------------------------
-    # Data untuk layar (Security app, Dashboard SA, Monitor TV)
-    # ------------------------------------------------------------------
     def _fmt_time(self, dt):
         self.ensure_one()
         local = self.cabang_id._to_local(dt)
@@ -731,10 +721,22 @@ class AntrianQueue(models.Model):
             else 0,
             "call_count": self.call_count,
             "is_new_customer": self.is_new_customer,
+            "customer_name": self.customer_name or "",
+            "booking_reference": self.booking_reference or "",
+            "idms_sync_state": self.idms_sync_state,
             "verification_state": self.verification_state,
             "customer_type": self.customer_type,
             "payment_state": self.payment_state,
             "cashier_called": bool(self.cashier_call_time),
+        }
+
+    @api.model
+    def security_config(self, cabang_id=False):
+        self._check_any_group(GROUP_SECURITY, GROUP_SA)
+        cabang = self._get_cabang(cabang_id)
+        return {
+            "idms_mode": cabang.idms_mode,
+            "idms_available": self.env["antrian.idms"].is_available(cabang),
         }
 
     @api.model
@@ -764,7 +766,7 @@ class AntrianQueue(models.Model):
             base + [("date", "=", today), ("sa_id", "=", sa.id),
                     ("state", "in", ("in_progress", "finished", "gate_out"))]
         ) if sa else 0
-        order = lambda r: (r.queue_type != "booking", r.number)  # noqa: E731
+        order = lambda r: (r.queue_type != "booking", r.number)
         return {
             "sa": {
                 "name": sa.name,
@@ -787,11 +789,6 @@ class AntrianQueue(models.Model):
 
     @api.model
     def _monitor_data(self, cabang, after_log_id=None):
-        """Data monitor TV. Hanya nomor antrian & meja (tanpa data IDMS).
-
-        ``after_log_id`` None = pemuatan pertama (tanpa pengumuman lama);
-        selain itu kirim panggilan dengan id log lebih besar.
-        """
         today = cabang._local_today()
         base = [("cabang_id", "=", cabang.id), ("date", "=", today)]
         called = self.search(base + [("state", "=", "called")], order="call_time desc")
@@ -840,19 +837,8 @@ class AntrianQueue(models.Model):
             "cashier": [t.name for t in cashier],
         }
 
-    # ------------------------------------------------------------------
-    # Cron
-    # ------------------------------------------------------------------
     @api.model
     def _cron_housekeeping(self):
-        """Dijalankan berkala (tiap 15 menit).
-
-        * E5/No Show: setelah jam tutup, antrian hari ini yang Dipanggil/Tidak Hadir
-          menjadi No Show.
-        * E9/Reset harian: antrian hari sebelumnya yang masih terbuka ditutup
-          (Menunggu -> Batal "Tidak Terlayani", Dipanggil/Tidak Hadir -> No Show).
-          Nomor otomatis mulai dari 1 lagi karena dihitung per tanggal.
-        """
         for cabang in self.env["antrian.cabang"].search([]):
             today = cabang._local_today()
             old = self.search(
@@ -867,3 +853,4 @@ class AntrianQueue(models.Model):
                     [("cabang_id", "=", cabang.id), ("date", "=", today),
                      ("state", "in", ("called", "absent"))]
                 ).write({"state": "no_show"})
+        self._idms_resync(self.env["antrian.cabang"].search([("idms_mode", "!=", "off")]))

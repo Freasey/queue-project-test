@@ -1,5 +1,3 @@
-/** @odoo-module **/
-
 import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { scanBarcode } from "@web/core/barcode/barcode_dialog";
 import { isBarcodeScannerSupported } from "@web/core/barcode/barcode_video_scanner";
@@ -32,14 +30,29 @@ export class SecurityApp extends Component {
             checkoutPlate: "",
             qrCode: "",
             checkoutResult: null,
+            config: { idms_mode: "off", idms_available: false },
         });
-        onWillStart(() => this.loadList());
+        onWillStart(() => Promise.all([this.loadList(), this.loadConfig()]));
         const timer = setInterval(() => this.state.tab === "list" && this.loadList(), 5000);
         onWillUnmount(() => clearInterval(timer));
     }
 
+    async loadConfig() {
+        try {
+            this.state.config = await this.orm.silent.call("antrian.queue", "security_config", []);
+        } catch {
+        }
+    }
+
+    get manualBooking() {
+        return !this.state.config.idms_available;
+    }
+
     setTab(tab) {
         this.state.tab = tab;
+        if (tab === "checkin") {
+            this.loadConfig();
+        }
         if (tab === "list") {
             this.loadList();
         }
@@ -49,7 +62,6 @@ export class SecurityApp extends Component {
         try {
             this.state.list = await this.orm.silent.call("antrian.queue", "security_today_list", []);
         } catch {
-            // dicoba lagi pada refresh berikutnya
         }
     }
 
@@ -63,7 +75,6 @@ export class SecurityApp extends Component {
         );
     }
 
-    // ---------------------------------------------------------- Check In
     async checkIn(ev) {
         ev.preventDefault();
         if (!this.state.plate.trim() || this.state.busy) {
@@ -73,7 +84,7 @@ export class SecurityApp extends Component {
         try {
             const ticket = await this.orm.call("antrian.queue", "action_check_in", [
                 this.state.plate,
-                this.state.isBooking,
+                this.manualBooking && this.state.isBooking,
             ]);
             this.state.checkinResult = { ok: true, ticket };
             this.state.plate = "";
@@ -82,11 +93,11 @@ export class SecurityApp extends Component {
         } catch (error) {
             this.state.checkinResult = { ok: false, message: errorMessage(error) };
         } finally {
+            this.loadConfig();
             this.state.busy = false;
         }
     }
 
-    // ---------------------------------------------------------- Edit nopol (E4)
     startEdit(ticket) {
         this.state.editingId = ticket.id;
         this.state.editPlate = ticket.license_plate;
@@ -105,7 +116,6 @@ export class SecurityApp extends Component {
         }
     }
 
-    // ---------------------------------------------------------- Check Out
     async checkoutByPlate(ev) {
         ev.preventDefault();
         if (!this.state.checkoutPlate.trim() || this.state.busy) {

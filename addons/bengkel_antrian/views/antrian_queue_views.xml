@@ -86,6 +86,8 @@
                             <field name="meja"/>
                             <field name="call_count"/>
                             <field name="verification_state"/>
+                            <field name="idms_sync_state" invisible="idms_sync_state == 'na'"/>
+                            <field name="pkb_number" invisible="not pkb_number"/>
                             <field name="cancel_reason" invisible="state != 'cancelled'"/>
                         </group>
                         <group string="Customer &amp; Kendaraan">

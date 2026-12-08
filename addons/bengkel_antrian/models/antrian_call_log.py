@@ -2,7 +2,6 @@ from odoo import fields, models
 
 
 class AntrianCallLog(models.Model):
-    """Riwayat panggilan suara. Monitor TV membaca log baru lalu memutarnya berurutan."""
 
     _name = "antrian.call.log"
     _description = "Log Panggilan Antrian"

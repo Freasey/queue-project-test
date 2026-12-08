@@ -14,3 +14,7 @@ access_call_log_admin,call log admin,model_antrian_call_log,group_antrian_admin,
 access_transfer_wizard_sa,transfer wizard sa,model_antrian_transfer_wizard,group_antrian_sa,1,1,1,1
 access_cancel_wizard_sa,cancel wizard sa,model_antrian_cancel_wizard,group_antrian_sa,1,1,1,1
 access_cancel_wizard_security,cancel wizard security,model_antrian_cancel_wizard,group_antrian_security,1,1,1,1
+access_idms_reservation_admin,idms reservation admin,model_idms_sim_reservation,group_antrian_admin,1,1,1,1
+access_idms_vehicle_admin,idms vehicle admin,model_idms_sim_vehicle,group_antrian_admin,1,1,1,1
+access_idms_work_order_admin,idms work order admin,model_idms_sim_work_order,group_antrian_admin,1,1,1,1
+access_idms_service_queue_admin,idms service queue admin,model_idms_sim_service_queue,group_antrian_admin,1,1,1,1
