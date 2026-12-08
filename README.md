@@ -95,6 +95,21 @@ docker compose run --rm odoo odoo -d antrian -u bengkel_antrian --stop-after-ini
 | `sa3` / `sa3` | Service Advisor Khusus Booking, Meja 3 |
 | `kasir` / `kasir` | Kasir |
 
+### Memberi akses ke user
+
+1. *Pengaturan → Pengguna & Perusahaan → Pengguna → Baru*: isi nama dan login (tipe *Internal User*),
+   lalu set password lewat *Aksi → Ubah Kata Sandi*.
+2. Di tab **Hak Akses**, bagian **Antrian Bengkel**, pilih sesuai peran (tidak perlu Mode Pengembang):
+
+   | Dropdown | Pilihan |
+   |---|---|
+   | Service Advisor | *Service Advisor*, atau *Admin / Kepala Bengkel* (otomatis termasuk akses Security dan Kasir) |
+   | Security | *Security* |
+   | Kasir | *Kasir* |
+
+3. Khusus Service Advisor: daftarkan juga di *Antrian Bengkel → Konfigurasi → Service Advisor*
+   (pilih user, isi Meja, centang Khusus Booking bila perlu). Tanpa ini, user belum bisa memanggil antrian.
+
 ### Memasang monitor TV
 
 1. Login Admin, buka *Antrian Bengkel > Konfigurasi > Cabang*, salin **URL Monitor TV**.
